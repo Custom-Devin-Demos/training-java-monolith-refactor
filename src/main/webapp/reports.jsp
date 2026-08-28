@@ -5,6 +5,7 @@
 <%@ page import="org.joda.time.LocalDate" %>
 <%@ page import="com.sourcegraph.demo.bigbadmonolith.dao.*" %>
 <%@ page import="com.sourcegraph.demo.bigbadmonolith.entity.*" %>
+<%@ page import="com.sourcegraph.demo.bigbadmonolith.service.ReportAccessControl" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%
     CustomerDAO customerDAO = new CustomerDAO();
@@ -16,6 +17,8 @@
     String customerId = request.getParameter("customerId");
     String month = request.getParameter("month");
     String year = request.getParameter("year");
+    Long allowedCustomerId = ReportAccessControl.parseCustomerId(customerId);
+    boolean billingAdmin = ReportAccessControl.isBillingAdmin(request);
 
     String dbUrl = "jdbc:derby:./data/bigbadmonolith;create=true";
     
@@ -41,6 +44,7 @@
         th { background-color: #f2f2f2; }
         .report-section { margin: 30px 0; padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
         .summary-box { background: #e7f3ff; padding: 15px; margin: 15px 0; border-radius: 5px; }
+        .error { background: #ffe7e7; color: #a00; padding: 15px; margin: 15px 0; border-radius: 5px; }
         .text-right { text-align: right; }
         .text-center { text-align: center; }
     </style>
@@ -67,14 +71,17 @@
                 <select id="reportType" name="reportType">
                     <option value="">Select Report Type</option>
                     <option value="customer" <%= "customer".equals(reportType) ? "selected" : "" %>>Customer Bill</option>
+                    <% if (billingAdmin) { %>
                     <option value="monthly" <%= "monthly".equals(reportType) ? "selected" : "" %>>Monthly Summary</option>
                     <option value="revenue" <%= "revenue".equals(reportType) ? "selected" : "" %>>Revenue Summary</option>
+                    <% } %>
                 </select>
             </div>
             
             <% if ("customer".equals(reportType)) { %>
             <div class="form-group">
                 <label for="customerId">Customer:</label>
+                <% if (billingAdmin) { %>
                 <select id="customerId" name="customerId">
                     <option value="">Select Customer</option>
                     <%
@@ -90,6 +97,9 @@
                         }
                     %>
                 </select>
+                <% } else { %>
+                <input type="number" id="customerId" name="customerId" value="<%= customerId != null ? customerId : "" %>">
+                <% } %>
             </div>
             <% } %>
             
@@ -118,7 +128,8 @@
         </form>
         
         <%
-            if ("customer".equals(reportType) && customerId != null && !customerId.trim().isEmpty()) {
+            if ("customer".equals(reportType) && allowedCustomerId != null &&
+                    ReportAccessControl.canViewCustomer(request, allowedCustomerId)) {
         %>
         <div class="report-section">
             <h2>Customer Bill Report</h2>
@@ -137,7 +148,7 @@
                     conn = DriverManager.getConnection(dbUrl);
                     
                     pstmt = conn.prepareStatement("SELECT name, email FROM customers WHERE id = ?");
-                    pstmt.setInt(1, Integer.parseInt(customerId));
+                    pstmt.setLong(1, allowedCustomerId);
                     rs = pstmt.executeQuery();
                     
                     if (rs.next()) {
@@ -156,7 +167,7 @@
                         "WHERE bh.customer_id = ? " +
                         "ORDER BY bh.date_logged DESC"
                     );
-                    pstmt.setInt(1, Integer.parseInt(customerId));
+                    pstmt.setLong(1, allowedCustomerId);
                     rs = pstmt.executeQuery();
             %>
             
@@ -219,7 +230,15 @@
             %>
         </div>
         <%
-            } else if ("monthly".equals(reportType) && year != null && month != null) {
+            } else if ("customer".equals(reportType) && allowedCustomerId == null) {
+        %>
+        <div class="error">Select a customer to generate a bill.</div>
+        <%
+            } else if ("customer".equals(reportType)) {
+        %>
+        <div class="error">Not authorized to view this customer's bill.</div>
+        <%
+            } else if ("monthly".equals(reportType) && billingAdmin && year != null && month != null) {
         %>
         <div class="report-section">
             <h2>Monthly Summary - <%= month %>/<%= year %></h2>
@@ -297,7 +316,11 @@
             %>
         </div>
         <%
-            } else if ("revenue".equals(reportType)) {
+            } else if ("monthly".equals(reportType) && !billingAdmin) {
+        %>
+        <div class="error">Not authorized to view this report.</div>
+        <%
+            } else if ("revenue".equals(reportType) && billingAdmin) {
         %>
         <div class="report-section">
             <h2>Revenue Summary</h2>
@@ -400,6 +423,10 @@
                 }
             %>
         </div>
+        <%
+            } else if ("revenue".equals(reportType) && !billingAdmin) {
+        %>
+        <div class="error">Not authorized to view this report.</div>
         <%
             }
         %>
