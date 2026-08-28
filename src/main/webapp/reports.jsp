@@ -44,6 +44,7 @@
         th { background-color: #f2f2f2; }
         .report-section { margin: 30px 0; padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
         .summary-box { background: #e7f3ff; padding: 15px; margin: 15px 0; border-radius: 5px; }
+        .error { background: #ffe7e7; color: #a00; padding: 15px; margin: 15px 0; border-radius: 5px; }
         .text-right { text-align: right; }
         .text-center { text-align: center; }
     </style>
@@ -229,6 +230,10 @@
             %>
         </div>
         <%
+            } else if ("customer".equals(reportType) && allowedCustomerId == null) {
+        %>
+        <div class="error">Select a customer to generate a bill.</div>
+        <%
             } else if ("customer".equals(reportType)) {
         %>
         <div class="error">Not authorized to view this customer's bill.</div>
@@ -313,7 +318,7 @@
         <%
             } else if ("monthly".equals(reportType) && !billingAdmin) {
         %>
-        <div class="error">Not authorized to view this customer's bill.</div>
+        <div class="error">Not authorized to view this report.</div>
         <%
             } else if ("revenue".equals(reportType) && billingAdmin) {
         %>
@@ -421,7 +426,7 @@
         <%
             } else if ("revenue".equals(reportType) && !billingAdmin) {
         %>
-        <div class="error">Not authorized to view this customer's bill.</div>
+        <div class="error">Not authorized to view this report.</div>
         <%
             }
         %>
