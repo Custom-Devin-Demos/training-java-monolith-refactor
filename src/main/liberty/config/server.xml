@@ -28,6 +28,10 @@
             <security-role name="users">
                 <user name="user1" />
             </security-role>
+            <security-role name="billing-admin">
+                <user name="user1" />
+            </security-role>
+            <security-role name="customer" />
         </application-bnd>
     </webApplication>
 

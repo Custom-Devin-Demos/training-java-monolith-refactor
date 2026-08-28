@@ -6,6 +6,29 @@
          version="5.0">
 
     <display-name>Big Bad Monolith</display-name>
+
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Protected Application</web-resource-name>
+            <url-pattern>/*</url-pattern>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>billing-admin</role-name>
+            <role-name>customer</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <login-config>
+        <auth-method>BASIC</auth-method>
+        <realm-name>BasicRealm</realm-name>
+    </login-config>
+
+    <security-role>
+        <role-name>billing-admin</role-name>
+    </security-role>
+    <security-role>
+        <role-name>customer</role-name>
+    </security-role>
     
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
